@@ -465,7 +465,7 @@ def detect_sound_card_io(alsa_dev):
         return ''
 
 
-def restore_sound_card():
+def sound_card_restore():
     """
         Only works for Linux-ALSA
 
