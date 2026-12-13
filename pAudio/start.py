@@ -343,7 +343,7 @@ def start():
     run_plugins()
 
     # restore Sound Card settings (currently only for Linux-ALSA)
-    restore_sound_card()
+    sound_card_restore()
 
     # Check if CamillaDSP is available
     if not check_cdsp_running():
