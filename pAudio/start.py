@@ -109,11 +109,15 @@ def rewire_camilladsp():
         jcli.activate()
 
         # clear camilladsp input from system
+        time.sleep(.1)
         clear_camilla_input()
 
         # wire camilladsp input
+        time.sleep(.1)
         jcli.connect('pre_in_loop:output_1', 'cpal_client_in:in_0')
+        time.sleep(.1)
         jcli.connect('pre_in_loop:output_2', 'cpal_client_in:in_1')
+        time.sleep(.1)
 
         del jcli
 
