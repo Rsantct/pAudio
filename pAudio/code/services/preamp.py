@@ -244,12 +244,36 @@ def init():
 
             case 'source':
 
-                if value in CONFIG["sources"]:
-                    STATE["source"] = value
-                    print(f'{Fmt.GRAY}(on_init) source to be restored: {value}{Fmt.END}')
-                else:
-                    print(f'{Fmt.BOLD}(on_init) ERROR bad source: {value}{Fmt.END}')
+                # Example of a list of source candidates to try to connect on_init:
+                #   on_init:
+                #       ...
+                #       source: remoteSalon, Spotify
 
+                source_candidates = [x.strip() for x in value.split(',')]
+
+                for s in source_candidates:
+
+                    if s in CONFIG["sources"]:
+
+                        if s.startswith('remote'):
+                            rem_addr = read_remote_source_config(s).get('remote_addr', '')
+                            rem_port = read_remote_source_config(s).get('remote_port', 9990)
+                            if rem_addr:
+                                rem_level = get_remote_state(rem_addr, rem_port).get('level', None)
+                                if rem_level != None:
+                                    STATE["source"] = s
+                                    print(f'{Fmt.GRAY}(on_init) source to be restored: {s}{Fmt.END}')
+                                    break
+                                else:
+                                    print(f'{Fmt.BOLD}(on_init) remote source NOT available: {s}{Fmt.END}')
+
+                        else:
+                            STATE["source"] = s
+                            print(f'{Fmt.GRAY}(on_init) source to be restored: {s}{Fmt.END}')
+                            break
+
+                    else:
+                        print(f'{Fmt.BOLD}(on_init) ERROR bad source: {s}{Fmt.END}')
 
             case _:
 
@@ -501,34 +525,6 @@ def set_source(sname):
 
         else:
             return 0.0
-
-
-    def get_remote_state(rhost, rport):
-        rstate = send_cmd(f'state', host=rhost, port=rport, timeout=1)
-        try:
-            rstate = json.loads(rstate)
-        except:
-            print(f'(preamp.set_source) error getting remote state')
-            rstate = {'xo_set':'mp', 'xo_latency':0}
-        return rstate
-
-
-    def read_remote_source_config(sname):
-        """ Live read the remote source config from the config.py file,
-            so that on the fly configuration changes can be applied
-
-            Example:
-                { 'remote_addr':        '192.168.1.57',
-                  'remote_track_level': True,
-                  'zita_buffer_ms':     50
-                }
-        """
-        with open(CONFIG_PATH, 'r') as f:
-            config = yaml.safe_load(f)
-
-        rem_cfg = config["jack"]["sources"].get(sname, {})
-
-        return rem_cfg
 
 
     def do_source_settings():
@@ -967,6 +963,34 @@ def send_to_remotes(cmd):
     """
     remotes_manager_port = CONFIG["paudio_port"] + 2
     send_cmd( cmd, port=remotes_manager_port)
+
+
+def get_remote_state(rhost, rport):
+    rstate = send_cmd(f'state', host=rhost, port=rport, timeout=1)
+    try:
+        rstate = json.loads(rstate)
+    except Exception as e:
+        print(f'(preamp.set_source) error getting remote state: {e} | {rstate}')
+        rstate = {'xo_set':'mp', 'xo_latency':0}
+    return rstate
+
+
+def read_remote_source_config(sname):
+    """ Live read the remote source config from the config.py file,
+        so that on the fly configuration changes can be applied
+
+        Example:
+            { 'remote_addr':        '192.168.1.57',
+              'remote_track_level': True,
+              'zita_buffer_ms':     50
+            }
+    """
+    with open(CONFIG_PATH, 'r') as f:
+        config = yaml.safe_load(f)
+
+    rem_cfg = config["jack"]["sources"].get(sname, {})
+
+    return rem_cfg
 
 
 # Entry function
