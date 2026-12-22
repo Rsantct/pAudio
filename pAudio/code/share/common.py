@@ -9,7 +9,7 @@ import  threading
 from    watchdog.observers  import Observer
 from    watchdog.events     import FileSystemEventHandler
 import  socket
-from    time        import sleep, strftime, perf_counter
+import  time
 from    datetime    import datetime
 import  copy        # for deep copy of dictionaries
 import  re
@@ -278,7 +278,7 @@ def get_player_and_source():
     """ returns a tuple (player, source)
     """
 
-    source = read_json_file(PREAMP_STATE_PATH).get('source', 'none')
+    source = read_json_file(PREAMP_STATE_PATH).get('source', '')
 
     if 'spotify' in source.lower():
 
@@ -465,7 +465,7 @@ def detect_sound_card_io(alsa_dev):
         return ''
 
 
-def restore_sound_card():
+def sound_card_restore():
     """
         Only works for Linux-ALSA
 
@@ -513,7 +513,7 @@ def wait4ports( pattern, timeout=10 ):
         if len( tmp ) >= 2:
             break
         tries -= 1
-        sleep(period)
+        time.sleep(period)
 
     if tries:
         return True
@@ -686,7 +686,7 @@ def read_json_file(fpath, timeout=1, quiet=False):
 
         except:
             tries -= 1
-            sleep(period)
+            time.sleep(period)
 
     if not quiet:
         if not tries:
@@ -713,7 +713,7 @@ def save_json_file(d, fpath, timeout=.5):
             return True
         except:
             tries -= 1
-            sleep(period)
+            time.sleep(period)
 
     return False
 
@@ -1025,13 +1025,16 @@ def process_is_running(pattern):
     return False
 
 
-def wait4server(timeout=30, verbose_seconds=5, port=CONFIG.get('paudio_port', 9990)):
+def hello_pAudio(timeout=30, verbose_seconds=5, port=CONFIG.get('paudio_port', 9990), verbose=True):
+    """ send 'hello' to a pAudio server and wait for a response
+    """
 
     elapsed = 0
     period = .5
     tries  = int(timeout / period)
 
-    print(f'{Fmt.GRAY}{Fmt.BOLD}{Fmt.ITALIC}Wainting {timeout } s for server response ...{Fmt.END}')
+    if verbose:
+        print(f'{Fmt.GRAY}{Fmt.BOLD}{Fmt.ITALIC}Wainting {timeout } s for server response ...{Fmt.END}')
 
     while tries:
 
@@ -1039,14 +1042,16 @@ def wait4server(timeout=30, verbose_seconds=5, port=CONFIG.get('paudio_port', 99
             break
 
         if elapsed and not elapsed % verbose_seconds:
-            print(f'{Fmt.GRAY}{Fmt.ITALIC}elapsed {elapsed} s for server response ...{Fmt.END}')
+            if verbose:
+                print(f'{Fmt.GRAY}{Fmt.ITALIC}elapsed {elapsed} s for server response ...{Fmt.END}')
 
-        sleep(period)
+        time.sleep(period)
         elapsed += period
         tries -= 1
 
     if tries:
-        print(f'{Fmt.GRAY}{Fmt.BOLD}{Fmt.ITALIC}Server response was in {elapsed} s{Fmt.END}')
+        if verbose:
+            print(f'{Fmt.GRAY}{Fmt.BOLD}{Fmt.ITALIC}Server response was in {elapsed} s{Fmt.END}')
         return True
     else:
         return False
@@ -1063,7 +1068,7 @@ def wait4source( wanted='', timeout=5 ):
         if current == wanted:
             print(f'(common) source has changed to: {wanted}')
             return True
-        sleep(1)
+        time.sleep(1)
         tries -= 1
 
     return False
@@ -1084,7 +1089,7 @@ def wait4jackports( pattern, timeout=5 ):
         if len( tmp ) >= 2:
             break
         tries -= 1
-        sleep(period)
+        time.sleep(period)
 
     if tries:
         return True
@@ -1106,9 +1111,9 @@ def get_benkmarch(n=500e3):
         Apple M1            0.032   1.5
     """
 
-    start = perf_counter()
+    start = time.perf_counter()
     _ = sum(i**2 for i in range(int(n)))
-    end = perf_counter()
+    end = time.perf_counter()
 
     cpu_score = end - start
 

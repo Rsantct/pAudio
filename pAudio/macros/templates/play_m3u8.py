@@ -59,7 +59,7 @@ def source_watchdog(timeout=60):
             print(f'(play_m3u8) ERROR reading pAudio state: {str(e)}')
             result = {'source': 'ERROR'}
 
-    print('starting watchdog for source changes')
+    print('(play_m3u8) starting watchdog for source changes')
 
     while not terminate_by_source.is_set():
 
@@ -133,7 +133,8 @@ def get_m3u8_uris(url):
     try:
         pl =  m3u8.load(url, timeout=5)
         return [x.uri for x in pl.segments]
-    except:
+    except Exception as e:
+        print(f'(play_m3u8.get_m3u8_uris) error: {e}')
         return []
 
 
@@ -161,7 +162,7 @@ def do_log(msg, to_console=True):
         f.write(f'{time_stamp} {msg}\n')
 
     if to_console:
-        print(msg)
+        print(f'(play_m3u8) {msg}')
 
 
 if __name__ == "__main__":
@@ -184,17 +185,18 @@ if __name__ == "__main__":
             run_wd = False
 
     radio_url = get_url(station_name)
-
     if not radio_url:
         do_log(f"'{station_name}': not found. Bye.")
         sys.exit()
+    print(f'(play_m3u8) radio_url:', radio_url)
 
     uris = get_m3u8_uris(radio_url)
+    print('(play_m3u8) uris:', uris)
 
     number_of_uris = len( uris )
 
     if not number_of_uris:
-        do_log('Error reading M3U8')
+        do_log(f'Error getting M3U8 uris')
         sys.exit()
 
     uri_root = uris[0][: uris[0].rindex('/')]
@@ -285,4 +287,4 @@ if __name__ == "__main__":
     except Exception as e:
         do_log(f'\nException: {str(e)}')
 
-    print('bye!')
+    print('(play_m3u8) bye!')

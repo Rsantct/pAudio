@@ -17,8 +17,6 @@
 
 import  sys
 import  os
-import  subprocess  as sp
-from    time        import sleep, time
 from    camilladsp  import CamillaClient
 
 UHOME       = os.path.expanduser('~')
@@ -92,7 +90,7 @@ def rewire_camilladsp():
                         jcli.disconnect(c, cp)
                         print(f'{Fmt.GRAY}(start) clearing {c.name} -- {cp.name}{Fmt.END}')
 
-                sleep(.2)
+                time.sleep(.2)
                 tries -= 1
 
         # Checking clearing
@@ -111,11 +109,15 @@ def rewire_camilladsp():
         jcli.activate()
 
         # clear camilladsp input from system
+        time.sleep(.1)
         clear_camilla_input()
 
         # wire camilladsp input
+        time.sleep(.1)
         jcli.connect('pre_in_loop:output_1', 'cpal_client_in:in_0')
+        time.sleep(.1)
         jcli.connect('pre_in_loop:output_2', 'cpal_client_in:in_1')
+        time.sleep(.1)
 
         del jcli
 
@@ -181,6 +183,9 @@ def prepare_jacktrip_server(iostat=False):
 
         return result
 
+    # defaults are 4464 and 61002, we use here non standard ports
+    BIND_PORT = 4465
+    UDP_PORT  = 62002
 
     if not jacktrip_wanted():
         print(f'{Fmt.GRAY}(start) (i) JackTrip server not needed{Fmt.END}')
@@ -191,11 +196,10 @@ def prepare_jacktrip_server(iostat=False):
 
     iostat_cmd = f' --iostat 5 --iostatlog '
 
-    cmd = f'jacktrip --jacktripserver --numchannels 2 --nojackportsconnect'
+    cmd = f'jacktrip --jacktripserver --bindport {BIND_PORT} --udpbaseport {UDP_PORT} --numchannels 2 --nojackportsconnect'
 
     if iostat:
         cmd += iostat_cmd
-
 
     print(f'{Fmt.GRAY}(start) (i) Running JackTrip server ...{Fmt.END}')
     with open(log_path, 'w') as flog:
@@ -296,7 +300,7 @@ def stop():
 
         # Zita network to jack (Linux)
         stop_zita_link()
-        sleep(.25)
+        time.sleep(.25)
 
         # A forwarder of level changes to remote pAudio listeners
         sp.Popen(f'pkill -f remote_volume_daemon.py'.split())
@@ -311,7 +315,7 @@ def stop():
     # Stop standalone preocess loudness_monitor.py
     stop_loudness_monitor()
 
-    sleep(1)
+    time.sleep(1)
 
 
 def start():
@@ -320,12 +324,12 @@ def start():
         """ with RECURSIVE retries
         """
 
-        t_srv_start = time()
+        t_srv_start = time.time()
 
         sp.Popen( srv_cmd.split() )
 
-        if wait4server(timeout=server_timeout, verbose_seconds=5):
-            t_srv_lapse = round(time() - t_srv_start, 1)
+        if hello_pAudio(timeout=server_timeout, verbose_seconds=5):
+            t_srv_lapse = round(time.time() - t_srv_start, 1)
             print(f'{Fmt.BLUE}(start) pAudio server started in {t_srv_lapse} seconds :-){Fmt.END}')
             return True
 
@@ -343,7 +347,7 @@ def start():
     run_plugins()
 
     # restore Sound Card settings (currently only for Linux-ALSA)
-    restore_sound_card()
+    sound_card_restore()
 
     # Check if CamillaDSP is available
     if not check_cdsp_running():

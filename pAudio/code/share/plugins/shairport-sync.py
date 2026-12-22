@@ -19,7 +19,7 @@ from    time        import sleep
 #
 # NOTICE:
 #
-#   - shairport-sync NEEDS Jack at 44100
+#   - shairport-sync NEEDS Jack at 44100 or Pulseadio to be resampled
 #
 #   - Debian package system service NEEDS to be disabled after installing:
 #       sudo systemctl stop shairport-sync.service
@@ -67,7 +67,7 @@ def start():
     log_path = f'{UHOME}/pAudio/log/shairport-sync.log'
 
     # Former versions used alsa but recent debian package alows jack :-)
-    cmdlist = ['shairport-sync',  '-a', gethostname(), '-o' , 'jack']
+    cmdlist = ['/usr/bin/shairport-sync',  '-a', gethostname(), '--output' , backend]
 
     with open(log_path, 'w') as f:
         sp.Popen( cmdlist, stdout=f, stderr=f )
@@ -80,24 +80,40 @@ def stop():
 
     # kill previous scripts like this in background
     print(f'{Fmt.GRAY}(shairport-sync) stopping all stuff ...{Fmt.END}')
-    sp.call( ['pkill', '-u', USER, '-KILL', '-f',  'bin/shairport-sync']  )
+    sp.call( ['pkill', '-u', USER, '-KILL', '-f',  '/usr/bin/shairport-sync']  )
     sp.call( ['pkill', '--older', '3', '-u', USER, '-KILL', '-f',  'shairport-sync']  )
 
 
 if __name__ == "__main__":
 
-    if sys.argv[1:]:
+    backend = 'jack'
+    mode    = ''
 
-        if sys.argv[1] == 'start':
+    for opc in sys.argv[1:]:
+
+        if opc == 'start':
+            mode = 'start'
+
+        elif opc == 'stop':
+            mode = 'stop'
+
+        elif 'pulse' in opc.lower():
+            backend = 'pa'
+
+        elif 'pa' in opc.lower():
+            backend = 'pa'
+
+        elif 'jack' in opc.lower():
+            backend = 'jack'
+
+
+    if mode == 'start':
             stop()
             start()
 
-        elif sys.argv[1] == 'stop':
+    elif mode == 'stop':
             stop()
-
-        else:
-            print(__doc__)
-
 
     else:
         print(__doc__)
+        exit()

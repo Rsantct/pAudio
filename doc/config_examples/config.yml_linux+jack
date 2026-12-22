@@ -60,9 +60,13 @@ loudspeaker:         SeasFlat
 #     192.168.20.x for WiFi
 slave_loudspeaker:            # must be 'eth', 'wifi', or void
 
-
 ref_level_gain_offset:  -3.0
 
+# Optional SOURCE setting at startup if Linux + JACK
+# (more settings cab be seen in config.yml example)
+on_init:
+    # It can be a single value or a list of candidates to try to be selected
+    source:  remoteSalon, Spotify
 
 plugins:
 

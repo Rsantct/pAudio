@@ -1,12 +1,20 @@
 #!/bin/bash
 
+# Copyright (c) Rafael Sánchez
+# This file is part of 'pAudio', a PC based personal audio system.
+
+# A network audio sender for Coreaudio macOS to a pAudio system,
+# based on JackTrip.
+
 # The 'dialog' command needs to be installed:
 #   https://github.com/swiftDialog
-#
-
 
 # Constantes
 OUT_DEV='BlackHole 2ch'
+# JackTrip defaults are 4464 and 61002, we use here non standard
+BIND_PORT=4465
+UDP_PORT=62002
+
 
 read -r -d '' AYUDA << 'EOF'
 
@@ -16,7 +24,7 @@ read -r -d '' AYUDA << 'EOF'
     capturando el audio de BlackHole y enviándolo al host remoto indicado
     en el archivo de configuración, ejemplo:
 
-        ~/bin/paudio_macos_cli.conf
+        ~/bin/paudio_from_macos_cli.conf
 
             remote = mi_dsp_host.local    (o dirección IP)
 
@@ -224,6 +232,9 @@ function jacktrip_start {
     local STATSPATH="$HOME""/tmp/jacktrip_client.stats"
 
     /usr/local/bin/jacktrip --pingtoserver "$REMOTE" \
+        --bindport "$BIND_PORT" \
+        --peerport "$BIND_PORT" \
+        --udpbaseport "$UDP_PORT" \
         --udprt \
         --bufsize "$buffer" \
         --queue "$QUEUE" \
@@ -321,7 +332,7 @@ if pgrep -f jacktrip 1>/dev/null ; then
 
     # Iniciamos ventana de progreso
     dialog \
-      --title "macOS --x--> pAudio" \
+      --title "macOS  -- x -->  pAudio" \
       --commandfile "$CMD_FILE" &
 
     # Detiene JackTrip
@@ -346,7 +357,7 @@ fi
 
 # Iniciamos ventana de progreso
 dialog \
-  --title "macOS ----> pAudio" \
+  --title "macOS  -------->  pAudio" \
   --commandfile "$CMD_FILE" &
 
 
