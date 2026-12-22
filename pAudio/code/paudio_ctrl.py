@@ -8,7 +8,6 @@
 
     This module is loaded by 'server.py', usually at pAudio's PORT + 1
 """
-from    subprocess  import Popen
 import  os
 import  sys
 import  shlex
