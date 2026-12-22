@@ -249,7 +249,7 @@ def init():
                 #       ...
                 #       source: remoteSalon, Spotify
 
-                source_candidates = [x.strip() for x in value.split(',')]
+                source_candidates = [x.replace(',', '').replace(';', '') for x in value.split()]
 
                 for s in source_candidates:
 
