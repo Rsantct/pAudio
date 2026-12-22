@@ -69,7 +69,10 @@ def handle_client(con, addr):
 
         else:
             # If do takes long time, will only affect this client
-            result = PROCESSOR_MOD.do(cmd)
+            try:
+                result = PROCESSOR_MOD.do(cmd)
+            except Exception as e:
+                result = f'{cmd} ERROR: {str(e)}'
 
         con.sendall(result.encode('utf-8'))
         logging.info(f"(server-{SERVICE}) Tx: {result}")
