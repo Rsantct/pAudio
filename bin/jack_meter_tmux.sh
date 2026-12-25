@@ -4,8 +4,8 @@
 # en los 4 últimos canales de la interfaz de audio
 # Adaptar el script según necesidades.
 
-# Hay que disponer un terminal alto y pasar -x -y  a tmux para
-# que use el tamaño real en lugar de default-size 80x24
+# Hay que disponer un terminal suficientemente alto y pasar -x -y a tmux
+# para que use el tamaño real en lugar de default-size 80x24
 
 COLS="${COLUMNS:-$(tput cols 2>/dev/null || echo 139)}"
 ROWS="${LINES:-$(tput lines 2>/dev/null || echo 69)}"
