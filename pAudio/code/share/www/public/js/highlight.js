@@ -12,14 +12,6 @@ export function set_STATE(value){
 }
 
 
-export function clear_highlighteds(){
-    document.getElementById('mainSelector').style.color     = "rgb(200,200,200)";
-    document.getElementById('drcSelector').style.color      = "rgb(200,200,200)";
-    document.getElementById('xoSelector').style.color       = "rgb(200,200,200)";
-    document.getElementById('targetSelector').style.color   = "rgb(200,200,200)";
-}
-
-
 export function toneDefeatHighlight(){
 
     const btd = document.getElementById("tone_defeat");
