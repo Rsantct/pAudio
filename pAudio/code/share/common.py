@@ -990,6 +990,9 @@ def get_target_sets(fs=44100, lmin=3.0, lmax=6.0, hmin=1.0, hmax=4.0, hstep=0.5)
 
     sets = limited_sets()
 
+    if '+0.0-0.0' not in sets:
+        sets.insert(0, '+0.0-0.0')
+
     return sets
 
 
