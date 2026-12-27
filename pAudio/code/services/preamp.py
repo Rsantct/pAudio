@@ -164,14 +164,14 @@ def init():
     # Dump CONFIG to disk
     write_pAudio_cfg(CONFIG)
 
-    # Target curve sets
-    TARGET_SETS = get_target_sets(fs=CONFIG["samplerate"])
-
     # XO sets
     XO_SETS = list( CONFIG["xo"].keys() )
 
     # DRC sets
     DRC_SETS = ['none'] + list( CONFIG["drc"].keys() )
+
+    # Target curve sets
+    TARGET_SETS = get_target_sets(fs=CONFIG["samplerate"])
 
     # Default SOURCE set to 'Desktop' or 'none'
     if not STATE.get('source', '') in ('Desktop', 'none'):
@@ -200,7 +200,10 @@ def init():
 
             case 'target':
 
-                if value in TARGET_SETS + ['none']:
+                if value == 'none':
+                    value = '+0.0-0.0'
+
+                if value in TARGET_SETS:
                     STATE["target"] = value
                 else:
                     print(f'{Fmt.BOLD}(on_init) ERROR in target: {value}{Fmt.END}')
@@ -778,9 +781,38 @@ def set_source(sname):
     return result
 
 
-def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tone_defeat='False', add=False):
+def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tdMode=False, add=False):
     """ Level related commands
     """
+
+    def print_headroom(hr):
+        """ optional for console debug
+        """
+        print('--- headroom:')
+        for k, v in hr.items():
+            if not isinstance(v, dict):
+                print(f'{k:<25} {v:6.1f}')
+            else:
+                print(k)
+                for l, w in v.items():
+                    print(f'     {l:<20} {w:6.1f}')
+        print()
+
+
+    def log_headroom(hr):
+        """ hr must be a headroom_details dict
+        """
+
+        def do_log():
+            with open( f'{LOGFOLDER}/headroom', 'w') as f:
+                f.write(
+                    json.dumps(hr, indent=2)
+                )
+
+        j = threading.Thread(target=do_log)
+        j.start()
+        return
+
 
     def set_level(dB):
         CAM.set_volume(dB + CONFIG["ref_level_gain_offset"] )
@@ -814,14 +846,22 @@ def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tone_defeat='False', add=False):
 
 
     def set_tone_defeat(mode):
+
         res = []
+
         if mode == True:
             res.append( CAM.set_bass(   0.0 ) )
             res.append( CAM.set_treble( 0.0 ) )
-        else:
+
+        elif mode == False:
             res.append( CAM.set_bass(   STATE["bass"]   ) )
             res.append( CAM.set_treble( STATE["treble"] ) )
+
+        else:
+            return f"tone_defeat '{mode}' must be bool"
+
         res = ' '.join( set(res) )
+
         return res
 
 
@@ -845,7 +885,13 @@ def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tone_defeat='False', add=False):
                 posit_gain = xo_definition["parameters"].get('posit_gain', 0.0)
                 xo_posit_gains.append( posit_gain )
 
-            return  lspk_eq_posit_gain + drc_posit_gain + max( xo_posit_gains )
+            res = { 'lspk_eq': lspk_eq_posit_gain,
+                    'drc':     drc_posit_gain,
+                    'xo':      max (xo_posit_gains),
+                    'total':   lspk_eq_posit_gain + drc_posit_gain + max (xo_posit_gains)
+            }
+
+            return res
 
 
         candidate = STATE.copy()
@@ -859,28 +905,56 @@ def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tone_defeat='False', add=False):
         else:
             candidate[cmd] = dB
 
-
-        hr = - candidate["level"]                   \
-             + candidate["lu_offset"]               \
-             - CONFIG["ref_level_gain_offset"]      \
-             - abs(candidate["balance"]) / 2.0      \
-             - get_positive_gains()
-
+        c_level                 = candidate["level"]
+        c_lu_offset             = - candidate["lu_offset"]
+        c_ref_level_gain_offset = CONFIG["ref_level_gain_offset"]
+        c_balance               = abs(candidate["balance"]) / 2.0
+        c_positive_gains        = get_positive_gains()
+        c_bass                  = 0.0
+        c_treble                = 0.0
+        c_target                = 0.0
 
         if not candidate["tone_defeat"]:
 
             if candidate["bass"] > 0:
-                hr -= candidate["bass"]
+                c_bass = candidate["bass"]
 
             if candidate["treble"] > 0:
-                hr -= candidate["treble"]
+                c_treble = candidate["treble"]
+
 
         if candidate["target"] != 'none':
-            tgain = x2float( candidate["target"][:4] )
-            if tgain > 0:
-                hr -= tgain
+            tmp = x2float( candidate["target"][:4] )
+            if tmp > 0:
+                c_target = tmp
 
-        return round(hr, 1)
+        hr = (  c_level                      \
+              + c_lu_offset                  \
+              + c_ref_level_gain_offset      \
+              + c_positive_gains["total"]    \
+              + c_bass                       \
+              + c_treble                     \
+              + c_target                     \
+              + c_balance                    \
+        ) * -1
+
+        hr_calculation = {
+            'level':                    c_level,
+            'lu_offset':                c_lu_offset,
+            'ref_level_gain_offset':    c_ref_level_gain_offset,
+            'balance':                  c_balance,
+            'bass':                     c_bass,
+            'treble':                   c_treble,
+            'target_curve':             c_target,
+            'positive gains': {
+                   'lspk_eq':   c_positive_gains["lspk_eq"],
+                   'drc':       c_positive_gains["drc"],
+                   'xo':        c_positive_gains["xo"]
+            },
+            'headroom':                 round(hr, 1)
+        }
+
+        return hr_calculation
 
 
     # --> forward to remotes manager daemon
@@ -898,8 +972,9 @@ def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tone_defeat='False', add=False):
             clamped = str(dB)
 
     hr = calc_headroom()
+    #print_headroom(hr)      # DEBUG
 
-    if hr >= 0:
+    if hr["headroom"] >= 0:
 
         match cmd:
 
@@ -927,7 +1002,7 @@ def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tone_defeat='False', add=False):
                     result = 'done'
 
             case 'tone_defeat':
-                result = set_tone_defeat(tone_defeat)
+                result = set_tone_defeat(tdMode)
 
             case 'target':
                 result = set_target(tID)
@@ -941,15 +1016,18 @@ def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tone_defeat='False', add=False):
             STATE['target'] = tID
 
         elif cmd == 'tone_defeat':
-            STATE["tone_defeat"] = tone_defeat
+            STATE["tone_defeat"] = tdMode
 
         else:
             STATE[cmd] = dB
 
-        STATE["gain_headroom"] = hr
+        STATE["gain_headroom"] = hr["headroom"]
 
         # dumps eq to png
         eq2png()
+
+        # log headroom details to disk
+        log_headroom(hr)
 
 
     if clamped:
@@ -1012,7 +1090,7 @@ def do(cmd, args, add):
         try:
             cmd = {
                     'loudness':     'equal_loudness',
-                    'set_target':   'target',
+                    'target':       'set_target',
                     'drc':          'set_drc',
                     'xo':           'set_xo',
                     'input':        'set_source',
@@ -1231,21 +1309,26 @@ def do(cmd, args, add):
             except:
                 result = 'value error'
 
-        case 'target':
+        case 'set_target':
 
-            newt = args
+            new_tc = args
 
-            if newt in TARGET_SETS + ['none']:
-                if STATE["target"] != newt:
-                    result = do_levels('target', tID=newt)
+            if new_tc == 'none':
+                new_tc = '+0.0-0.0'
+
+            if new_tc in TARGET_SETS:
+                if STATE["target"] != new_tc:
+                    result = do_levels('target', tID=new_tc)
+            else:
+                result = 'value error'
 
         case 'tone_defeat':
 
-            curr =  STATE['tone_defeat']
-            new = switch(args, curr)
+            curr_td =  STATE['tone_defeat']
+            new_td = switch(args, curr_td)
 
-            if type(new) == bool and new != curr:
-                result = do_levels('tone_defeat', tone_defeat=new)
+            if type(new_td) == bool and new_td != curr_td:
+                result = do_levels(cmd='tone_defeat', tdMode=new_td)
 
 
         # Special for cammillaDSP
