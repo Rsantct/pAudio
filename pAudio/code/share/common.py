@@ -932,11 +932,8 @@ def get_loudspeaker_ways():
 
 
 def get_target_sets(fs=44100, lmin=3.0, lmax=6.0, hmin=1.0, hmax=4.0, hstep=0.5):
-    """ Search for
-
+    """ Search for magnitude target files within the eq folder
             '+x.x-x.x_target_mag.dat'
-
-        files within the eq folder
     """
 
     def limited_sets():
