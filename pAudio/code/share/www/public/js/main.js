@@ -951,22 +951,16 @@ function oc_main_select(itemName){
 
 async function oc_drc_select(drcName){
     await mc.send_cmd('set_drc ' + drcName);
-    clear_highlighteds();
-    document.getElementById('drcSelector').style.color = "white";
 }
 
 
 async function oc_xo_select(xoName){
     await mc.send_cmd('set_xo ' + xoName);
-    clear_highlighteds();
-    document.getElementById('xoSelector').style.color = "white";
 }
 
 
 async function oc_target_select(xoName){
     await mc.send_cmd('set_target ' + xoName);
-    clear_highlighteds();
-    document.getElementById('targetSelector').style.color = "white";
 }
 
 
@@ -978,8 +972,6 @@ async function omd_lu_mon_reset(elem){
 
 async function oc_LU_scope_select(scope){
     await mc.send_cmd('ctrl set_loudness_monitor_scope ' + scope);
-    clear_highlighteds();
-    document.getElementById('LUscopeSelector').style.color = "white";
 }
 
 
