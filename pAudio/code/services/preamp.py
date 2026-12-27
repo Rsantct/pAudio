@@ -790,12 +790,7 @@ def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tdMode=False, add=False):
         """
         print('--- headroom:')
         for k, v in hr.items():
-            if not isinstance(v, dict):
-                print(f'{k:<25} {v:6.1f}')
-            else:
-                print(k)
-                for l, w in v.items():
-                    print(f'     {l:<20} {w:6.1f}')
+            print(f'{k:<25} {v:6.1f}')
         print()
 
 
@@ -867,31 +862,33 @@ def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tdMode=False, add=False):
 
     def calc_headroom():
 
-        def get_positive_gains():
-            """ Positive gains of filters in use
+        def get_lspk_eq_posit_gain():
+            """ LSPK EQ positive gain
+                Currently it is hard written in a yaml parameter
+                PENDING to retrieve from the filters definitions
             """
-
-            # EQ
             lspk_eq_posit_gain = CONFIG.get('lspk_eq_posit_gain', 0.0)
+            return lspk_eq_posit_gain
 
-            # DRC
+
+        def get_drc_posit_gain():
+            """ DRC positive gain
+            """
             drc_posit_gain = 0.0
             if candidate["drc_set"] != 'none':
                 drc_posit_gain = CONFIG["drc"][ candidate["drc_set"] ].get('posit_gain', 0.0)
+            return drc_posit_gain
 
+
+        def get_xo_posit_gain():
+            """ XO positive gain
+            """
             # XO: we need to find out the greater one involved in the xo_set (if any)
             xo_posit_gains = [0.0]
             for xo_definition in CONFIG.get('xo', {}).get(candidate["xo_set"], {}).values():
                 posit_gain = xo_definition["parameters"].get('posit_gain', 0.0)
                 xo_posit_gains.append( posit_gain )
-
-            res = { 'lspk_eq': lspk_eq_posit_gain,
-                    'drc':     drc_posit_gain,
-                    'xo':      max (xo_posit_gains),
-                    'total':   lspk_eq_posit_gain + drc_posit_gain + max (xo_posit_gains)
-            }
-
-            return res
+            return max( xo_posit_gains )
 
 
         candidate = STATE.copy()
@@ -909,10 +906,12 @@ def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tdMode=False, add=False):
         c_lu_offset             = - candidate["lu_offset"]
         c_ref_level_gain_offset = CONFIG["ref_level_gain_offset"]
         c_balance               = abs(candidate["balance"]) / 2.0
-        c_positive_gains        = get_positive_gains()
         c_bass                  = 0.0
         c_treble                = 0.0
         c_target                = 0.0
+        c_drc                   = get_drc_posit_gain()
+        c_xo                    = get_xo_posit_gain()
+        c_lspk_eq               = get_lspk_eq_posit_gain()
 
         if not candidate["tone_defeat"]:
 
@@ -928,29 +927,32 @@ def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tdMode=False, add=False):
             if tmp > 0:
                 c_target = tmp
 
+        # The actual headroom calculation
         hr = (  c_level                      \
               + c_lu_offset                  \
               + c_ref_level_gain_offset      \
-              + c_positive_gains["total"]    \
+              + c_balance                    \
               + c_bass                       \
               + c_treble                     \
               + c_target                     \
-              + c_balance                    \
+              + c_drc                        \
+              + c_xo                         \
+              + c_lspk_eq                    \
         ) * -1
 
+        # The detailed result to be returned with partial levels
+        # and the final headroom value
         hr_calculation = {
             'level':                    c_level,
-            'lu_offset':                c_lu_offset,
-            'ref_level_gain_offset':    c_ref_level_gain_offset,
+            'lu offset':                c_lu_offset,
+            'ref level gain offset':    c_ref_level_gain_offset,
             'balance':                  c_balance,
             'bass':                     c_bass,
             'treble':                   c_treble,
-            'target_curve':             c_target,
-            'positive gains': {
-                   'lspk_eq':   c_positive_gains["lspk_eq"],
-                   'drc':       c_positive_gains["drc"],
-                   'xo':        c_positive_gains["xo"]
-            },
+            'target curve':             c_target,
+            'drc':                      c_drc,
+            'xo':                       c_xo,
+            'lspk eq':                  c_lspk_eq,
             'headroom':                 round(hr, 1)
         }
 
