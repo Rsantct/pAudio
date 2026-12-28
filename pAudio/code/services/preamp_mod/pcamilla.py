@@ -183,9 +183,15 @@ def _prepare_cam_config(pAudio_config):
 
         xo_copy = copy.deepcopy(xo)
 
-        xo_copy["parameters"].pop("latency",    None)
-        xo_copy["parameters"].pop("flat_gain",  None)
-        xo_copy["parameters"].pop("posit_gain", None)
+        patterns = ("latency", "_gain")
+
+        keys_to_delete = [
+            k for k in xo_copy["parameters"].keys()
+            if isinstance(k, str) and any(p in k for p in patterns)
+        ]
+
+        for k in keys_to_delete:
+            del xo_copy["parameters"][k]
 
         return xo_copy
 
