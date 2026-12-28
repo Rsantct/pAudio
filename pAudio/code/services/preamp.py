@@ -867,17 +867,17 @@ def do_levels(cmd, dB=0.0, tID='+0.0-0.0', tdMode=False, add=False):
                 Currently it is hard written in a yaml parameter
                 PENDING to retrieve from the filters definitions
             """
-            lspk_eq_posit_gain = CONFIG.get('lspk_eq_posit_gain', 0.0)
-            return lspk_eq_posit_gain
+            pg = CONFIG.get('lspk_eq_posit_gain', 0.0)
+            return pg
 
 
         def get_drc_posit_gain():
             """ DRC positive gain
             """
-            drc_posit_gain = 0.0
+            pg = 0.0
             if candidate["drc_set"] != 'none':
-                drc_posit_gain = CONFIG["drc"][ candidate["drc_set"] ].get('posit_gain', 0.0)
-            return drc_posit_gain
+                pg = CONFIG["drc"][ candidate["drc_set"] ].get('posit_gain', 0.0)
+            return pg
 
 
         def get_xo_posit_gain():
@@ -1259,16 +1259,6 @@ def do(cmd, args, add):
                 #     (this is managed here to ensure new_mode after a toggle command)
                 send_to_remotes(f'equal_loudness {"on" if new_mode else "off"}')
 
-        case 'set_drc':
-
-            new = args
-
-            if STATE["drc_set"] != new:
-                result = set_drc(new)
-
-                if result == 'done':
-                    STATE["drc_set"] = new
-
         case 'set_xo':
 
             new = args
@@ -1310,6 +1300,29 @@ def do(cmd, args, add):
 
             except:
                 result = 'value error'
+
+        case 'set_drc':
+
+            curr = STATE["drc_set"]
+            new = args
+
+            if curr != new:
+
+                drc_result = set_drc(new)
+
+                if drc_result == 'done':
+
+                    STATE["drc_set"] = new  # needed to compute headroom
+
+                    result = do_levels('level', dB=0.0, add=True)
+
+                    if result != 'done':
+                        # back to current drc
+                        set_drc(curr)
+                        STATE["drc_set"] = curr
+
+                else:
+                    result = drc_result
 
         case 'set_target':
 
