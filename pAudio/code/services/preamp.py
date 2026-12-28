@@ -388,7 +388,7 @@ def do_warning(msg, duration=None):
         send_cmd(f"ctrl warning clear", port=c_port)
         send_cmd(f"ctrl warning set {msg}", port=c_port)
 
-        if isinstance(duration, int):
+        if isinstance(duration, int) or isinstance(duration, float):
             time.sleep(duration)
             send_cmd(f"ctrl warning clear", port=c_port)
 
@@ -1377,7 +1377,7 @@ def do(cmd, args, add):
 
 
     if result == 'no headroom':
-        do_warning(msg=result.upper())
+        do_warning(msg=result.upper(), duration=2)
 
 
     if dosave:
