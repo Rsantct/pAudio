@@ -374,10 +374,26 @@ def init():
 
         # set a WARNING message
         camilla_error = get_camilladsp_last_error() # {date:xxx, time:xxx, error:xxx}
-        send_cmd(f"ctrl warning clear", port=CONFIG["paudio_port"]+1)
-        send_cmd(f"ctrl warning set {camilla_error['error']}", port=CONFIG["paudio_port"]+1)
+        do_warning( msg=camilla_error['error'] )
 
         exit()
+
+
+def do_warning(msg, duration=None):
+
+    def do_it():
+
+        c_port = port=CONFIG["paudio_port"] + 1
+
+        send_cmd(f"ctrl warning clear", port=c_port)
+        send_cmd(f"ctrl warning set {msg}", port=c_port)
+
+        if isinstance(duration, int):
+            time.sleep(duration)
+            send_cmd(f"ctrl warning clear", port=c_port)
+
+    job = threading.Thread(target=do_it)
+    job.start()
 
 
 def eq2png():
@@ -1358,6 +1374,10 @@ def do(cmd, args, add):
 
         case _:
             result = f'unknown command: {cmd}'
+
+
+    if result == 'no headroom':
+        do_warning(msg=result.upper())
 
 
     if dosave:
