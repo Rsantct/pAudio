@@ -292,20 +292,22 @@ def complete_config():
                 else:
                     pass
 
-                fg = values.get('flat_gain',  0.0)
-                pg = values.get('posit_gain', 0.0)
+                fg = values.get('flat_gain', 0.0)
+                mg = values.get('max_gain',  0.0)
+                pg = mg - fg
+                LSPK_CONFIG["drc"][set_name]["max_gain"]   = mg
                 LSPK_CONFIG["drc"][set_name]["flat_gain"]  = fg
                 LSPK_CONFIG["drc"][set_name]["posit_gain"] = pg
 
                 if 'flat_gain' not in values:
-                    print(f'{Fmt.GRAY}(config) DRC: {set_name:<20} flat_gain    0.0 dB (default){Fmt.END}')
+                    print(f'{Fmt.GRAY}(config) DRC: {set_name:<20} flat  gain   0.0 dB (default){Fmt.END}')
                 else:
-                    print(f'{Fmt.GRAY}(config) DRC: {set_name:<20} flat_gain   {fg:4.1f} dB{Fmt.END}')
+                    print(f'{Fmt.GRAY}(config) DRC: {set_name:<20} flat  gain  {fg:4.1f} dB{Fmt.END}')
 
-                if 'posit_gain' not in values:
-                    print(f'{Fmt.GRAY}(config) DRC: {set_name:<20} posit_gain   0.0 dB (default){Fmt.END}')
+                if 'max_gain' not in values:
+                    print(f'{Fmt.GRAY}(config) DRC: {set_name:<20} posit gain   0.0 dB (default){Fmt.END}')
                 else:
-                    print(f'{Fmt.GRAY}(config) DRC: {set_name:<20} posit_gain  {pg:4.1f} dB{Fmt.END}')
+                    print(f'{Fmt.GRAY}(config) DRC: {set_name:<20} posit gain  {pg:4.1f} dB{Fmt.END}')
 
 
         def populate_xo_filters():
@@ -336,20 +338,22 @@ def complete_config():
                         LSPK_CONFIG["xo"][set_name][way] = make_xo_iir_filter(way, ftype, order, freq)
                         LSPK_CONFIG["xo"][set_name][way]["parameters"]["latency"] = 0.0
 
-                    fg = params.get('flat_gain',  0.0)
-                    pg = params.get('posit_gain', 0.0)
+                    fg = params.get('flat_gain', 0.0)
+                    mg = params.get('max_gain',  0.0)
+                    pg = mg -fg
+                    LSPK_CONFIG["xo"][set_name][way]["parameters"]["max_gain"]   = mg
                     LSPK_CONFIG["xo"][set_name][way]["parameters"]["flat_gain"]  = fg
                     LSPK_CONFIG["xo"][set_name][way]["parameters"]["posit_gain"] = pg
 
                     if 'flat_gain' not in params:
-                        print(f'{Fmt.GRAY}(config) XO:  {set_name + "/" + way:<20} flat_gain    0.0 dB (default){Fmt.END}')
+                        print(f'{Fmt.GRAY}(config) XO:  {set_name + "/" + way:<20} flat  gain   0.0 dB (default){Fmt.END}')
                     else:
-                        print(f'{Fmt.GRAY}(config) XO:  {set_name + "/" + way:<20} flat_gain   {fg:4.1f} dB{Fmt.END}')
+                        print(f'{Fmt.GRAY}(config) XO:  {set_name + "/" + way:<20} flat  gain  {fg:4.1f} dB{Fmt.END}')
 
-                    if 'posit_gain' not in params:
-                        print(f'{Fmt.GRAY}(config) XO:  {set_name + "/" + way:<20} posit_gain   0.0 dB (default){Fmt.END}')
+                    if 'max_gain' not in params:
+                        print(f'{Fmt.GRAY}(config) XO:  {set_name + "/" + way:<20} posit gain   0.0 dB (default){Fmt.END}')
                     else:
-                        print(f'{Fmt.GRAY}(config) XO:  {set_name + "/" + way:<20} posit_gain  {pg:4.1f} dB{Fmt.END}')
+                        print(f'{Fmt.GRAY}(config) XO:  {set_name + "/" + way:<20} posit gain  {pg:4.1f} dB{Fmt.END}')
 
 
         def reformat_outputs():
@@ -623,18 +627,20 @@ def complete_config():
         CONFIG["xo"] = lspk_config["xo"]
 
     # 2. Loudspeaker EQ:
-    CONFIG["lspk_eq"] = {}
-
-    if lspk_config.get('lspk_eq'):
-        CONFIG["lspk_eq"] = lspk_config["lspk_eq"]
-
-    CONFIG["lspk_eq_posit_gain"] = lspk_config.get('lspk_eq_posit_gain', 0.0)
-
-    if 'lspk_eq_posit_gain' not in lspk_config:
+    # the eq itself:
+    CONFIG["lspk_eq"] = lspk_config.get('lspk_eq', {})
+    # the eq gain levels info for headroom calculations:
+    mg = lspk_config.get('lspk_eq_max_gain',  0.0)
+    fg = lspk_config.get('lspk_eq_flat_gain', 0.0)  # not needed because it is usually 0.0
+    pg = mg - fg
+    CONFIG["lspk_eq_max_gain"]   = mg
+    CONFIG["lspk_eq_flat_gain"]  = fg
+    CONFIG["lspk_eq_posit_gain"] = pg
+    # Only lspk eq max gain is needed for headroom calculations
+    if 'lspk_eq_max_gain' not in lspk_config:
         print(f'{Fmt.GRAY}(config) LSPK EQ: {LOUDSPEAKER:<13} positive gain   0.0 dB (default){Fmt.END}')
     else:
-        print(f'{Fmt.GRAY}(config) LSPK EQ: {LOUDSPEAKER:<13} positive gain  {CONFIG["lspk_eq_posit_gain"]:4.1f} dB{Fmt.END}')
-
+        print(f'{Fmt.GRAY}(config) LSPK EQ: {LOUDSPEAKER:<13} positive gain  {pg:4.1f} dB{Fmt.END}')
 
     # 3. Loudspeaker DRC:
     CONFIG["drc"] = {}
