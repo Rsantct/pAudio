@@ -1,9 +1,9 @@
 
 # Filters below must follow the CamillaDSP `filters:` syntax, except 'fir' filters
 
-# Declare here the total positive gain when applying 'lspk_eq' filters below, if any.
+# Declare here the maximum positive gain when applying 'lspk_eq' filters below, if any.
 # Example for the below LinkwitzTransform bass extension.
-lspk_eq_posit_gain: 8.0
+lspk_eq_max_gain: 8.0
 
 lspk_eq:
 
@@ -45,18 +45,18 @@ lspk_eq:
 drc:
 
     # FIR filters syntax. Just provide 'type' and optionally
-    # 'flat_gain' and/or 'posit_gain' (if any) as below example.
+    # 'flat_gain' and/or 'max_gain' (if any) as below example.
     # Then pAudio will populate the needed parameters by using this <set-name>
     # and searching for PCM files named like this under the loudspeaker folder
     sofa:
         type:       fir
         flat_gain:  -3.0
-        posit_gain: +1.5
+        max_gain:   +4.5
 
     # IIR values have no sense, just as examples
-    equilateral:
+    sofa:
 
-        posit_gain: +1.5
+        max_gain: +1.5
         
         L:
             1:
