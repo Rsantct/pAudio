@@ -277,9 +277,9 @@ def clear_drc_definition(d):
                 ...
             },
 
-            "flat_gain":  -1.5,       <---- NO FILTER item SHOULD BE REMOVED
+            "flat_gain":  -1.5,       <---- NOT A FILTER, MUST BE REMOVED
 
-            "posit_gain":  3.6        <---- NO FILTER item SHOULD BE REMOVED
+            "posit_gain":  3.6        <---- NOT A FILTER, MUST BE REMOVED
         }
     """
 
