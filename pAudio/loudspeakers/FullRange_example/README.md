@@ -4,8 +4,10 @@ Filters can be set into **`lspk.yml`**, whit a logical syntax.
 
 Filters can be both IIR or FIR types, see the example `lspk.yml` file.
 
-- `flat_gain`  helps to indicate the flat region gain of a FIR filter having some offset.
-- `posit_gain` is mean to calculate the gain chain headroom.
+PAY ATTENTION to potential positive gains:
+
+- **`flat_gain`**  Indicates the gain in the flat region of an FIR filter that, by design, exhibits a certain offset. This is not necessary for IIR filters, as they are typically flat at 0.0 dB.
+- **`max_gain`**  It is NEEDED for a proper calculation of the headroom.
 
 ## IIR filtering
 
