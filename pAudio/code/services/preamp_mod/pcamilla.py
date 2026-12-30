@@ -292,6 +292,12 @@ def init_camilladsp(pAudio_config):
             'done' OR 'some problem description...'
     """
 
+    def log_camilladsp_error(msg):
+        cam_error_path = f'{LOGFOLDER}/camilladsp.err'
+        with open(cam_error_path, 'a') as f:
+            f.write(f'{get_timestamp()} {cdsp_init}\n')
+
+
     def cpal_ports_ok(clear_cpal2system=False):
         """ Check for:
 
@@ -381,12 +387,16 @@ def init_camilladsp(pAudio_config):
         # First configuration takes a bit
         time.sleep(.5)
         if not CC.config.active():
-            raise Exception('Failed to load the config into CamillaDSP, see LOG folder')
+            msg = 'Failed to load the config into CamillaDSP, see LOG folder'
+            log_camilladsp_error(msg)
+            raise Exception(msg)
 
         # Check CPAL jack ports
         if pAudio_config.get('jack'):
             if not cpal_ports_ok():
-                return f'problems with CamillaDSP CPAL ports'
+                msg = f'problems with CamillaDSP CPAL ports'
+                log_camilladsp_error(msg)
+                return msg
 
         # ALL IS OK
         return 'done'
