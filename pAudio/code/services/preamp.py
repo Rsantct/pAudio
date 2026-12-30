@@ -343,8 +343,22 @@ def init():
 
     #
     # Initialize camillaDSP
-    cdsp_init = CAM.init_camilladsp( pAudio_config=copy.deepcopy(CONFIG) )
     #
+    tries = 3
+    while tries:
+
+        cdsp_init = CAM.init_camilladsp( pAudio_config=copy.deepcopy(CONFIG) )
+
+        if cdsp_init == 'done':
+            break
+
+        elif 'CPAL ports' in cdsp_init:
+            time.sleep(1)
+            tries -=1
+
+        else:
+            break
+
 
     if cdsp_init == 'done':
 
